@@ -21,6 +21,9 @@ contract CredentialRegistry {
 
     // Credential storage
     mapping(bytes32 => Credential) private credentials;
+    // Role state variables
+    address public admin;
+    mapping(address => bool) public authorizedIssuers;
 
     // Events
     event CredentialIssued(
@@ -39,4 +42,8 @@ contract CredentialRegistry {
     event IssuerRemoved(
         address indexed issuer
     );
+        // Initialize the administrator
+    constructor() {
+        admin = msg.sender;
+    }
 }
