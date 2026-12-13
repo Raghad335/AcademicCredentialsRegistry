@@ -46,4 +46,34 @@ contract CredentialRegistry {
     constructor() {
         admin = msg.sender;
     }
+// Access Control Modifiers
+
+modifier onlyAdmin() {
+    require(msg.sender == admin, "Only admin allowed");
+    _;
+}
+
+modifier onlyIssuer() {
+    require(authorizedIssuers[msg.sender], "Only authorized issuer allowed");
+    _;
+}
+// Issuer Role Management
+
+function addIssuer(address issuer) external onlyAdmin {
+    require(issuer != address(0), "Invalid issuer address");
+    require(!authorizedIssuers[issuer], "Issuer already authorized");
+
+    authorizedIssuers[issuer] = true;
+
+    emit IssuerAuthorized(issuer);
+}
+
+function removeIssuer(address issuer) external onlyAdmin {
+    require(issuer != address(0), "Invalid issuer address");
+    require(authorizedIssuers[issuer], "Issuer not authorized");
+
+    authorizedIssuers[issuer] = false;
+
+    emit IssuerRemoved(issuer);
+}
 }
