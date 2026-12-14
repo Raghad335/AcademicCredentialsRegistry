@@ -1,0 +1,18 @@
+INFO:Detectors:
+Detector: timestamp
+CredentialRegistry.issueCredential(bytes32,bytes32) (contracts/CredentialRegistry.sol#85-99) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(credentials[credentialId].status == CredentialStatus.None,Credential already exists) (contracts/CredentialRegistry.sol#91)
+CredentialRegistry.revokeCredential(bytes32) (contracts/CredentialRegistry.sol#104-113) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(credential.status != CredentialStatus.None,Credential does not exist) (contracts/CredentialRegistry.sol#107)
+	- require(bool,string)(credential.status != CredentialStatus.Revoked,Credential already revoked) (contracts/CredentialRegistry.sol#108)
+CredentialRegistry.getCredential(bytes32) (contracts/CredentialRegistry.sol#117-136) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(credential.status != CredentialStatus.None,Credential does not exist) (contracts/CredentialRegistry.sol#128)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#block-timestamp
+INFO:Detectors:
+Detector: immutable-states
+CredentialRegistry.admin (contracts/CredentialRegistry.sol#28) should be immutable 
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#state-variables-that-could-be-declared-immutable
+INFO:Slither:. analyzed (1 contracts with 102 detectors), 4 result(s) found
