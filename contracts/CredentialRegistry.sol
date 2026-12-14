@@ -35,7 +35,9 @@ contract CredentialRegistry {
     );
 
     event CredentialRevoked(
-        bytes32 indexed credentialId
+        bytes32 indexed credentialId,
+        address indexed revokedBy,
+        uint256 revokedAt
     );
 
     event IssuerAuthorized(
@@ -94,5 +96,56 @@ onlyIssuer
     });
     usedCredentialHashes[credentialHash] = true;
     emit CredentialIssued(credentialId, msg.sender);
+}
+
+// Credential Revocation
+// Rules: admin only; the credential must exist (not None) and must still be Active.
+// Revoked is a terminal state: a revoked credential can never be reactivated or revoked again.
+function revokeCredential(bytes32 credentialId) external onlyAdmin {
+    Credential storage credential = credentials[credentialId];
+
+    require(credential.status != CredentialStatus.None, "Credential does not exist");
+    require(credential.status != CredentialStatus.Revoked, "Credential already revoked");
+
+    credential.status = CredentialStatus.Revoked;
+
+    emit CredentialRevoked(credentialId, msg.sender, block.timestamp);
+}
+
+// Credential Reading (public)
+// Reverts for unknown IDs so a verifier cannot confuse "not issued" with an empty record.
+function getCredential(bytes32 credentialId)
+external
+view
+returns (
+    bytes32 credentialHash,
+    address issuer,
+    uint256 issuedAt,
+    CredentialStatus status
+)
+{
+    Credential storage credential = credentials[credentialId];
+    require(credential.status != CredentialStatus.None, "Credential does not exist");
+
+    return (
+        credential.credentialHash,
+        credential.issuer,
+        credential.issuedAt,
+        credential.status
+    );
+}
+
+// Credential Verification (public, read-only)
+// Valid only if the credential exists, is Active, and the supplied hash matches the stored hash.
+// Returns false (instead of reverting) for unknown, revoked or tampered credentials.
+function verifyCredential(bytes32 credentialId, bytes32 credentialHash)
+external
+view
+returns (bool)
+{
+    Credential storage credential = credentials[credentialId];
+
+    return credential.status == CredentialStatus.Active
+        && credential.credentialHash == credentialHash;
 }
 }
