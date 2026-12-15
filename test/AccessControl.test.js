@@ -34,13 +34,13 @@ it("Should allow admin to add an issuer", async function () {
 it("Should reject non-admin role management", async function () {
     await expect(
         registry.connect(unauthorizedUser).addIssuer(issuer.address)
-    ).to.be.revertedWith("Only admin allowed");
+    ).to.be.revertedWithCustomError(registry, "NotAdmin");
 
     await registry.connect(admin).addIssuer(issuer.address);
 
     await expect(
         registry.connect(unauthorizedUser).removeIssuer(issuer.address)
-    ).to.be.revertedWith("Only admin allowed");
+    ).to.be.revertedWithCustomError(registry, "NotAdmin");
 
     expect(
         await registry.authorizedIssuers(issuer.address)

@@ -34,14 +34,14 @@ describe("Security Audit Tests", function () {
 
         await expect(
             registry.connect(issuer).issueCredential(otherId, otherHash)
-        ).to.be.revertedWith("Only authorized issuer allowed");
+        ).to.be.revertedWithCustomError(registry, "NotAuthorizedIssuer");
     });
 
     // S2: One issuer cannot overwrite (hijack) a credential issued by another issuer
     it("Should prevent another issuer from overwriting an existing credential", async function () {
         await expect(
             registry.connect(issuer2).issueCredential(credentialId, otherHash)
-        ).to.be.revertedWith("Credential already exists");
+        ).to.be.revertedWithCustomError(registry, "CredentialAlreadyExists");
 
         const stored = await registry.getCredential(credentialId);
         expect(stored.issuer).to.equal(issuer.address);
@@ -54,7 +54,7 @@ describe("Security Audit Tests", function () {
 
         await expect(
             registry.connect(issuer).issueCredential(otherId, credentialHash)
-        ).to.be.revertedWith("Credential hash already used");
+        ).to.be.revertedWithCustomError(registry, "CredentialHashAlreadyUsed");
 
         expect(await registry.verifyCredential(credentialId, credentialHash)).to.equal(false);
         const stored = await registry.getCredential(credentialId);

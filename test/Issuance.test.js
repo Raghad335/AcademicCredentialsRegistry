@@ -27,17 +27,17 @@ it("Should allow an authorized issuer to issue a credential", async function(){
 it("Should reject duplicate credentials", async function(){
     await regisrty.connect(issuer).issueCredential(CredentialId, CredentialHash);
     await expect(regisrty.connect(issuer).issueCredential(CredentialId, CredentialHash)
-    ).to.be.revertedWith("Credential already exists");
+    ).to.be.revertedWithCustomError(regisrty, "CredentialAlreadyExists");
    const otherId= ethers.keccak256(ethers.toUtf8Bytes("CRED-2026-0002"));
    await expect(regisrty.connect(issuer).issueCredential(otherId, CredentialHash)
-    ).to.be.revertedWith("Credential hash already used"); 
+    ).to.be.revertedWithCustomError(regisrty, "CredentialHashAlreadyUsed"); 
 });
 
 it("Should reject zero ID or zero hash", async function(){
     await expect(regisrty.connect(issuer).issueCredential(ethers.ZeroHash, CredentialHash)
-    ).to.be.revertedWith("Invalid credential ID");
+    ).to.be.revertedWithCustomError(regisrty, "InvalidCredentialId");
 
    await expect(regisrty.connect(issuer).issueCredential(CredentialId, ethers.ZeroHash)
-    ).to.be.revertedWith("Invalid credential hash"); 
+    ).to.be.revertedWithCustomError(regisrty, "InvalidCredentialHash"); 
 });
 });

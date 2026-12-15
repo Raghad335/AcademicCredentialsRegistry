@@ -21,13 +21,13 @@ describe("Additional Edge Case Tests", function () {
 
         await expect(
             registry.connect(outsider).issueCredential(credentialId, credentialHash)
-        ).to.be.revertedWith("Only authorized issuer allowed");
+        ).to.be.revertedWithCustomError(registry, "NotAuthorizedIssuer");
     });
 
     it("Should reject adding the zero address as an issuer", async function () {
         await expect(
             registry.connect(admin).addIssuer(ethers.ZeroAddress)
-        ).to.be.revertedWith("Invalid issuer address");
+        ).to.be.revertedWithCustomError(registry, "InvalidIssuerAddress");
     });
 
     it("Should reject adding an already authorized issuer", async function () {
@@ -35,16 +35,16 @@ describe("Additional Edge Case Tests", function () {
 
         await expect(
             registry.connect(admin).addIssuer(issuer.address)
-        ).to.be.revertedWith("Issuer already authorized");
+        ).to.be.revertedWithCustomError(registry, "IssuerAlreadyAuthorized");
     });
 
     it("Should reject removing a zero address or unauthorized issuer", async function () {
         await expect(
             registry.connect(admin).removeIssuer(ethers.ZeroAddress)
-        ).to.be.revertedWith("Invalid issuer address");
+        ).to.be.revertedWithCustomError(registry, "InvalidIssuerAddress");
 
         await expect(
             registry.connect(admin).removeIssuer(outsider.address)
-        ).to.be.revertedWith("Issuer not authorized");
+        ).to.be.revertedWithCustomError(registry, "IssuerNotAuthorized");
     });
 });

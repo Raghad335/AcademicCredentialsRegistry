@@ -12,10 +12,12 @@ contract CredentialRegistry {
     }
 
     // Credential data structure
+    // Gas: issuer (20 bytes) + issuedAt (8 bytes) + status (1 byte) are packed
+    // into ONE storage slot, so the struct uses 2 slots instead of 4.
     struct Credential {
         bytes32 credentialHash;
         address issuer;
-        uint256 issuedAt;
+        uint64 issuedAt;
         CredentialStatus status;
     }
 
@@ -25,7 +27,8 @@ contract CredentialRegistry {
      mapping(bytes32 => bool) private usedCredentialHashes;
 
     // Role state variables
-    address public admin;
+    // Gas: immutable is stored in the bytecode, so reading it costs no SLOAD
+    address public immutable admin;
     mapping(address => bool) public authorizedIssuers;
 
     // Events
@@ -47,6 +50,19 @@ contract CredentialRegistry {
     event IssuerRemoved(
         address indexed issuer
     );
+    // Gas: custom errors are cheaper than revert strings (smaller bytecode, less revert data)
+    error NotAdmin();
+    error NotAuthorizedIssuer();
+    error InvalidIssuerAddress();
+    error IssuerAlreadyAuthorized();
+    error IssuerNotAuthorized();
+    error InvalidCredentialId();
+    error InvalidCredentialHash();
+    error CredentialAlreadyExists();
+    error CredentialHashAlreadyUsed();
+    error CredentialNotFound();
+    error CredentialAlreadyRevoked();
+
         // Initialize the administrator
     constructor() {
         admin = msg.sender;
@@ -54,19 +70,19 @@ contract CredentialRegistry {
 // Access Control Modifiers
 
 modifier onlyAdmin() {
-    require(msg.sender == admin, "Only admin allowed");
+    if (msg.sender != admin) revert NotAdmin();
     _;
 }
 
 modifier onlyIssuer() {
-    require(authorizedIssuers[msg.sender], "Only authorized issuer allowed");
+    if (!authorizedIssuers[msg.sender]) revert NotAuthorizedIssuer();
     _;
 }
 // Issuer Role Management
 
 function addIssuer(address issuer) external onlyAdmin {
-    require(issuer != address(0), "Invalid issuer address");
-    require(!authorizedIssuers[issuer], "Issuer already authorized");
+    if (issuer == address(0)) revert InvalidIssuerAddress();
+    if (authorizedIssuers[issuer]) revert IssuerAlreadyAuthorized();
 
     authorizedIssuers[issuer] = true;
 
@@ -74,8 +90,8 @@ function addIssuer(address issuer) external onlyAdmin {
 }
 
 function removeIssuer(address issuer) external onlyAdmin {
-    require(issuer != address(0), "Invalid issuer address");
-    require(authorizedIssuers[issuer], "Issuer not authorized");
+    if (issuer == address(0)) revert InvalidIssuerAddress();
+    if (!authorizedIssuers[issuer]) revert IssuerNotAuthorized();
 
     authorizedIssuers[issuer] = false;
 
@@ -86,13 +102,13 @@ function issueCredential(bytes32 credentialId, bytes32 credentialHash)
 external
 onlyIssuer
 {
-    require(credentialId != bytes32(0), "Invalid credential ID");
-    require(credentialHash != bytes32(0), "Invalid credential hash");
-    require(credentials[credentialId].status==CredentialStatus.None, "Credential already exists");
-    require(!usedCredentialHashes[credentialHash], "Credential hash already used");
+    if (credentialId == bytes32(0)) revert InvalidCredentialId();
+    if (credentialHash == bytes32(0)) revert InvalidCredentialHash();
+    if (credentials[credentialId].status != CredentialStatus.None) revert CredentialAlreadyExists();
+    if (usedCredentialHashes[credentialHash]) revert CredentialHashAlreadyUsed();
 
     credentials[credentialId]=Credential({
-        credentialHash: credentialHash, issuer: msg.sender, issuedAt: block.timestamp, status: CredentialStatus.Active
+        credentialHash: credentialHash, issuer: msg.sender, issuedAt: uint64(block.timestamp), status: CredentialStatus.Active
     });
     usedCredentialHashes[credentialHash] = true;
     emit CredentialIssued(credentialId, msg.sender);
@@ -103,9 +119,11 @@ onlyIssuer
 // Revoked is a terminal state: a revoked credential can never be reactivated or revoked again.
 function revokeCredential(bytes32 credentialId) external onlyAdmin {
     Credential storage credential = credentials[credentialId];
+    // Gas: read the status from storage once and reuse the cached value
+    CredentialStatus status = credential.status;
 
-    require(credential.status != CredentialStatus.None, "Credential does not exist");
-    require(credential.status != CredentialStatus.Revoked, "Credential already revoked");
+    if (status == CredentialStatus.None) revert CredentialNotFound();
+    if (status == CredentialStatus.Revoked) revert CredentialAlreadyRevoked();
 
     credential.status = CredentialStatus.Revoked;
 
@@ -125,7 +143,7 @@ returns (
 )
 {
     Credential storage credential = credentials[credentialId];
-    require(credential.status != CredentialStatus.None, "Credential does not exist");
+    if (credential.status == CredentialStatus.None) revert CredentialNotFound();
 
     return (
         credential.credentialHash,

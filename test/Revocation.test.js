@@ -41,7 +41,7 @@ describe("Credential Verification and Revocation", function () {
         expect(issuedAt).to.be.greaterThan(0n);
         expect(status).to.equal(ACTIVE);
 
-        await expect(registry.getCredential(unknownId)).to.be.revertedWith("Credential does not exist");
+        await expect(registry.getCredential(unknownId)).to.be.revertedWithCustomError(registry, "CredentialNotFound");
     });
 
     // T2: Admin revokes an active credential
@@ -65,25 +65,25 @@ describe("Credential Verification and Revocation", function () {
     // T3: Invalid state transitions are rejected
     it("Should reject revoking a non-existent or already revoked credential", async function () {
         await expect(registry.connect(admin).revokeCredential(unknownId))
-            .to.be.revertedWith("Credential does not exist");
+            .to.be.revertedWithCustomError(registry, "CredentialNotFound");
 
         await registry.connect(admin).revokeCredential(credentialId);
 
         await expect(registry.connect(admin).revokeCredential(credentialId))
-            .to.be.revertedWith("Credential already revoked");
+            .to.be.revertedWithCustomError(registry, "CredentialAlreadyRevoked");
 
         // A revoked credential cannot be re-issued under the same ID (no reactivation)
         await expect(registry.connect(issuer).issueCredential(credentialId, credentialHash))
-            .to.be.revertedWith("Credential already exists");
+            .to.be.revertedWithCustomError(registry, "CredentialAlreadyExists");
     });
 
     // T4: Only the admin may revoke
     it("Should reject revocation by the issuer or any non-admin account", async function () {
         await expect(registry.connect(issuer).revokeCredential(credentialId))
-            .to.be.revertedWith("Only admin allowed");
+            .to.be.revertedWithCustomError(registry, "NotAdmin");
 
         await expect(registry.connect(outsider).revokeCredential(credentialId))
-            .to.be.revertedWith("Only admin allowed");
+            .to.be.revertedWithCustomError(registry, "NotAdmin");
 
         const [, , , status] = await registry.getCredential(credentialId);
         expect(status).to.equal(ACTIVE);
