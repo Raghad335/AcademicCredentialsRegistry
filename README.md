@@ -13,7 +13,7 @@ An Ethereum-based Academic Credentials Registry developed as a group project for
 | Nujood Abdulrahman Aljohani | 4454690 |
 | Raghad Jazaa Aljohani | 4456727 |
 | Rose Bader Almohammadi | 4456489 |
-| Samaher Saleem Aldhubyani | 4454974 |
+| Samaher Saleem Althubyani | 4454974 |
 
 ## Project Features
 
